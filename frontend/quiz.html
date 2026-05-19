@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aptitude Quiz — AI Placement Platform</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="dashboard">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-wrap">
+        <div class="logo-icon">🎯</div>
+        <div><h2>PlacementAI</h2><span>Prep Platform</span></div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span><span>Dashboard</span></a>
+      <a href="quiz.html"      class="nav-item active"><span class="nav-icon">🧠</span><span>Aptitude Quiz</span></a>
+      <a href="interview.html" class="nav-item"><span class="nav-icon">🤖</span><span>AI Interview</span></a>
+      <a href="resume.html"    class="nav-item"><span class="nav-icon">📄</span><span>Resume Upload</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="avatarInitial">?</div>
+        <div class="user-details">
+          <div class="user-name" id="sidebarName">Loading…</div>
+        </div>
+        <button class="logout-btn" onclick="logout()">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="page-header">
+      <h1>🧠 Aptitude Quiz</h1>
+      <p>10 questions covering quantitative, logical reasoning &amp; verbal ability</p>
+    </div>
+
+    <!-- Quiz card -->
+    <div class="card" style="max-width:680px">
+
+      <!-- Start screen -->
+      <div id="startScreen">
+        <div style="text-align:center;padding:20px 0">
+          <div style="font-size:3rem;margin-bottom:16px">📝</div>
+          <h2 style="margin-bottom:8px">Ready to Test Yourself?</h2>
+          <p style="color:var(--muted);margin-bottom:28px">10 questions · No time limit · Instant results</p>
+          <button class="btn btn-primary" style="width:auto;padding:14px 40px" onclick="startQuiz()">Start Quiz →</button>
+        </div>
+      </div>
+
+      <!-- Quiz in progress -->
+      <div id="quizScreen" style="display:none">
+        <div class="quiz-progress" id="progressDots"></div>
+        <div class="question-box">
+          <div class="question-num" id="questionNum">Question 1 of 10</div>
+          <div class="question-text" id="questionText"></div>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+        <div style="margin-top:20px;text-align:right" id="nextBtnWrap" style="display:none">
+          <button class="btn btn-primary" style="width:auto" onclick="nextQuestion()" id="nextBtn">Next →</button>
+        </div>
+      </div>
+
+      <!-- Result screen -->
+      <div id="resultScreen" style="display:none">
+        <div class="score-result">
+          <div class="score-circle">
+            <span class="score-num" id="finalScore">0</span>
+            <span class="score-denom" id="finalTotal">/ 10</span>
+          </div>
+          <h3 id="resultMessage">Well done!</h3>
+          <p id="resultSub">Keep practising to improve your score.</p>
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+            <button class="btn btn-primary" style="width:auto" onclick="retakeQuiz()">Retake Quiz</button>
+            <a href="dashboard.html" class="btn btn-outline" style="width:auto">Dashboard</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+const API   = "http://localhost:5000";
+const token = localStorage.getItem("token");
+const user  = JSON.parse(localStorage.getItem("user") || "{}");
+if (!token) window.location.href = "login.html";
+
+document.getElementById("sidebarName").textContent   = user.name || "User";
+document.getElementById("avatarInitial").textContent = (user.name || "U")[0].toUpperCase();
+function logout() { localStorage.clear(); window.location.href = "login.html"; }
+
+const QUESTIONS = [
+  { q: "If a train travels 360 km in 4 hours, what is its speed in km/h?", options: ["80","90","100","110"], ans: 1 },
+  { q: "A shopkeeper sells an item for ₹480 at a 20% profit. What was the cost price?", options: ["₹380","₹400","₹420","₹440"], ans: 1 },
+  { q: "What comes next in the series: 2, 6, 12, 20, 30, ?", options: ["40","42","44","46"], ans: 1 },
+  { q: "If MANGO is coded as OCPIQ, how is APPLE coded?", options: ["CRNNG","CRNNF","CQNNG","CRNOG"], ans: 0 },
+  { q: "A man walks 5 km North, then 3 km East. How far is he from the starting point?", options: ["√34 km","√28 km","8 km","6 km"], ans: 0 },
+  { q: "Find the missing number: 3, 9, 27, 81, ?", options: ["162","243","324","405"], ans: 1 },
+  { q: "Two pipes A and B fill a tank in 6 and 9 hours. How long to fill together?", options: ["3.2 hrs","3.6 hrs","4 hrs","4.5 hrs"], ans: 1 },
+  { q: "Choose the odd one out: Cat, Dog, Lion, Rose, Tiger", options: ["Cat","Dog","Rose","Tiger"], ans: 2 },
+  { q: "If 8 workers complete a task in 12 days, how many days for 6 workers?", options: ["14","15","16","18"], ans: 2 },
+  { q: "A is 3 years older than B, who is twice as old as C. If C is 10, how old is A?", options: ["22","23","24","25"], ans: 1 },
+];
+
+let current = 0, score = 0, answered = false;
+
+function startQuiz() {
+  current = 0; score = 0;
+  document.getElementById("startScreen").style.display  = "none";
+  document.getElementById("resultScreen").style.display = "none";
+  document.getElementById("quizScreen").style.display   = "block";
+  buildProgressDots();
+  renderQuestion();
+}
+
+function buildProgressDots() {
+  document.getElementById("progressDots").innerHTML =
+    QUESTIONS.map((_, i) => `<div class="progress-dot" id="dot${i}"></div>`).join("");
+}
+
+function updateDots() {
+  QUESTIONS.forEach((_, i) => {
+    const dot = document.getElementById(`dot${i}`);
+    dot.className = "progress-dot" + (i < current ? " done" : i === current ? " active" : "");
+  });
+}
+
+function renderQuestion() {
+  answered = false;
+  updateDots();
+  const q = QUESTIONS[current];
+  document.getElementById("questionNum").textContent  = `Question ${current + 1} of ${QUESTIONS.length}`;
+  document.getElementById("questionText").textContent = q.q;
+  document.getElementById("nextBtnWrap").style.display = "none";
+
+  const letters = ["A","B","C","D"];
+  document.getElementById("optionsList").innerHTML = q.options.map((opt, i) => `
+    <button class="option-btn" onclick="selectOption(${i})" id="opt${i}">
+      <span class="option-letter">${letters[i]}</span> ${opt}
+    </button>
+  `).join("");
+}
+
+function selectOption(idx) {
+  if (answered) return;
+  answered = true;
+  const q = QUESTIONS[current];
+  const correctIdx = q.ans;
+
+  document.querySelectorAll(".option-btn").forEach(b => b.disabled = true);
+
+  if (idx === correctIdx) {
+    document.getElementById(`opt${idx}`).classList.add("correct");
+    score++;
+  } else {
+    document.getElementById(`opt${idx}`).classList.add("wrong");
+    document.getElementById(`opt${correctIdx}`).classList.add("correct");
+  }
+
+  document.getElementById("nextBtnWrap").style.display = "block";
+  const btn = document.getElementById("nextBtn");
+  btn.textContent = current === QUESTIONS.length - 1 ? "See Results" : "Next →";
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= QUESTIONS.length) showResult();
+  else renderQuestion();
+}
+
+async function showResult() {
+  document.getElementById("quizScreen").style.display   = "none";
+  document.getElementById("resultScreen").style.display = "block";
+
+  const total = QUESTIONS.length;
+  const pct   = Math.round((score / total) * 100);
+
+  document.getElementById("finalScore").textContent = score;
+  document.getElementById("finalTotal").textContent = `/ ${total}`;
+
+  if (pct >= 80)      { document.getElementById("resultMessage").textContent = "🎉 Excellent!";       document.getElementById("resultSub").textContent = "Outstanding performance! You're placement ready."; }
+  else if (pct >= 60) { document.getElementById("resultMessage").textContent = "👍 Good Job!";         document.getElementById("resultSub").textContent = "Nice work. A little more practice and you'll ace it."; }
+  else if (pct >= 40) { document.getElementById("resultMessage").textContent = "📚 Keep Practising!"; document.getElementById("resultSub").textContent = "Room for improvement. Review the topics and try again."; }
+  else                { document.getElementById("resultMessage").textContent = "💪 Don't Give Up!";   document.getElementById("resultSub").textContent = "Start from basics and keep going. You can do it!"; }
+
+  // Save score to backend
+  try {
+    await fetch(`${API}/api/quiz/score`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ score, total }),
+    });
+  } catch (e) { console.error("Could not save score:", e); }
+}
+
+function retakeQuiz() { startQuiz(); }
+</script>
+</body>
+</html>

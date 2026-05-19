@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — AI Placement Platform</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .welcome-banner {
+      background: linear-gradient(135deg, rgba(79,142,247,0.15), rgba(124,58,237,0.15));
+      border: 1px solid rgba(79,142,247,0.25);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .welcome-banner h2 { font-size: 1.4rem; font-weight: 700; }
+    .welcome-banner p  { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .welcome-emoji { font-size: 3rem; }
+    .quick-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    .history-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .badge {
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .badge-green  { background: rgba(16,185,129,0.15); color: var(--green); }
+    .badge-yellow { background: rgba(245,158,11,0.15); color: var(--yellow); }
+    .badge-red    { background: rgba(239,68,68,0.15);  color: var(--red); }
+    .empty-state  { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 24px; }
+  </style>
+</head>
+<body>
+<div class="dashboard">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-wrap">
+        <div class="logo-icon">🎯</div>
+        <div>
+          <h2>PlacementAI</h2>
+          <span>Prep Platform</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item active">
+        <span class="nav-icon">🏠</span><span>Dashboard</span>
+      </a>
+      <a href="quiz.html" class="nav-item">
+        <span class="nav-icon">🧠</span><span>Aptitude Quiz</span>
+      </a>
+      <a href="interview.html" class="nav-item">
+        <span class="nav-icon">🤖</span><span>AI Interview</span>
+      </a>
+      <a href="resume.html" class="nav-item">
+        <span class="nav-icon">📄</span><span>Resume Upload</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="avatarInitial">?</div>
+        <div class="user-details">
+          <div class="user-name"  id="sidebarName">Loading…</div>
+          <div class="user-email" id="sidebarEmail"></div>
+        </div>
+        <button class="logout-btn" onclick="logout()" title="Logout">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="page-header">
+      <h1 id="welcomeHeading">Welcome back! 👋</h1>
+      <p>Here's your preparation overview</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Quizzes Taken</div>
+        <div class="stat-value blue" id="statQuizzes">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Best Score</div>
+        <div class="stat-value green" id="statBest">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg Score</div>
+        <div class="stat-value purple" id="statAvg">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Resumes</div>
+        <div class="stat-value blue" id="statResumes">—</div>
+      </div>
+    </div>
+
+    <!-- Welcome banner + quick actions -->
+    <div class="welcome-banner">
+      <div>
+        <h2>Ready to crack your placement? 🚀</h2>
+        <p>Practice aptitude, prepare for interviews, and polish your resume.</p>
+        <div class="quick-actions">
+          <a href="quiz.html"      class="btn btn-primary"  style="width:auto">Start Quiz</a>
+          <a href="interview.html" class="btn btn-purple"   style="width:auto">AI Questions</a>
+          <a href="resume.html"    class="btn btn-outline"  style="width:auto">Upload Resume</a>
+        </div>
+      </div>
+      <div class="welcome-emoji">🎓</div>
+    </div>
+
+    <!-- Recent quiz history -->
+    <div class="card">
+      <div class="card-title">📊 Recent Quiz History</div>
+      <div id="quizHistory"><div class="empty-state">No quizzes taken yet. Start practicing!</div></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const API   = "http://localhost:5000";
+  const token = localStorage.getItem("token");
+  const user  = JSON.parse(localStorage.getItem("user") || "{}");
+
+  if (!token) window.location.href = "login.html";
+
+  // Populate user info
+  document.getElementById("welcomeHeading").textContent = `Welcome back, ${user.name || "Student"}! 👋`;
+  document.getElementById("sidebarName").textContent    = user.name  || "User";
+  document.getElementById("sidebarEmail").textContent   = user.email || "";
+  document.getElementById("avatarInitial").textContent  = (user.name || "U")[0].toUpperCase();
+
+  function logout() {
+    localStorage.clear();
+    window.location.href = "login.html";
+  }
+
+  function getBadge(score, total) {
+    const pct = (score / total) * 100;
+    if (pct >= 80) return `<span class="badge badge-green">${score}/${total} ✓</span>`;
+    if (pct >= 50) return `<span class="badge badge-yellow">${score}/${total} ~</span>`;
+    return `<span class="badge badge-red">${score}/${total} ✗</span>`;
+  }
+
+  async function loadStats() {
+    try {
+      const res  = await fetch(`${API}/api/quiz/history`, { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      const hist = data.history || [];
+
+      document.getElementById("statQuizzes").textContent = hist.length || "0";
+
+      if (hist.length) {
+        const pcts = hist.map(h => (h.score / h.total) * 100);
+        document.getElementById("statBest").textContent = Math.max(...pcts).toFixed(0) + "%";
+        document.getElementById("statAvg").textContent  = (pcts.reduce((a, b) => a + b, 0) / pcts.length).toFixed(0) + "%";
+      }
+
+      // Recent history table
+      if (hist.length) {
+        const el = document.getElementById("quizHistory");
+        el.innerHTML = hist.slice(0, 6).map(h => `
+          <div class="history-item">
+            <span style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:0.8rem">
+              ${new Date(h.taken_at).toLocaleDateString("en-IN", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })}
+            </span>
+            ${getBadge(h.score, h.total)}
+          </div>
+        `).join("");
+      }
+    } catch (e) { console.error(e); }
+
+    try {
+      const res  = await fetch(`${API}/api/resume/my`, { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      document.getElementById("statResumes").textContent = (data.resumes || []).length;
+    } catch (e) { console.error(e); }
+  }
+
+  loadStats();
+</script>
+</body>
+</html>

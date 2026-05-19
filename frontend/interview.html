@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Interview — AI Placement Platform</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="dashboard">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-wrap">
+        <div class="logo-icon">🎯</div>
+        <div><h2>PlacementAI</h2><span>Prep Platform</span></div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span><span>Dashboard</span></a>
+      <a href="quiz.html"      class="nav-item"><span class="nav-icon">🧠</span><span>Aptitude Quiz</span></a>
+      <a href="interview.html" class="nav-item active"><span class="nav-icon">🤖</span><span>AI Interview</span></a>
+      <a href="resume.html"    class="nav-item"><span class="nav-icon">📄</span><span>Resume Upload</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="avatarInitial">?</div>
+        <div class="user-details">
+          <div class="user-name" id="sidebarName">Loading…</div>
+        </div>
+        <button class="logout-btn" onclick="logout()">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="page-header">
+      <h1>🤖 AI Interview Questions</h1>
+      <p>Select a topic and get personalised interview questions powered by AI</p>
+    </div>
+
+    <div style="max-width:760px">
+
+      <!-- Topic picker -->
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">📌 Choose a Topic</div>
+        <div class="topic-grid" id="topicGrid">
+          <!-- filled by JS -->
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:center;margin-top:8px">
+          <input type="text" id="customTopic" placeholder="Or type a custom topic…"
+            style="flex:1;padding:11px 16px;background:var(--card);border:1px solid var(--border);
+                   border-radius:var(--radius);color:var(--text);font-family:'Sora',sans-serif;font-size:0.9rem;outline:none"
+            onfocus="clearTopicChips()" />
+          <button class="btn btn-purple" style="width:auto;flex-shrink:0" onclick="generateQuestions()">
+            Generate 🚀
+          </button>
+        </div>
+      </div>
+
+      <!-- Questions output -->
+      <div class="card">
+        <div class="card-title" id="questionsTitle">💡 Your Interview Questions</div>
+        <div id="questionsContainer">
+          <div class="empty-state">Select a topic above and click <strong>Generate</strong> to get AI-powered questions.</div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+const API   = "http://localhost:5000";
+const token = localStorage.getItem("token");
+const user  = JSON.parse(localStorage.getItem("user") || "{}");
+if (!token) window.location.href = "login.html";
+
+document.getElementById("sidebarName").textContent   = user.name || "User";
+document.getElementById("avatarInitial").textContent = (user.name || "U")[0].toUpperCase();
+function logout() { localStorage.clear(); window.location.href = "login.html"; }
+
+const TOPICS = [
+  "JavaScript","Python","Java","C++","Data Structures","Algorithms",
+  "DBMS","Operating Systems","Computer Networks","System Design",
+  "React.js","Node.js","SQL","OOP Concepts","HR / Behavioural",
+];
+
+let selectedTopic = null;
+
+const grid = document.getElementById("topicGrid");
+TOPICS.forEach(t => {
+  const chip = document.createElement("div");
+  chip.className = "topic-chip";
+  chip.textContent = t;
+  chip.onclick = () => {
+    document.querySelectorAll(".topic-chip").forEach(c => c.classList.remove("selected"));
+    chip.classList.add("selected");
+    selectedTopic = t;
+    document.getElementById("customTopic").value = "";
+  };
+  grid.appendChild(chip);
+});
+
+function clearTopicChips() {
+  document.querySelectorAll(".topic-chip").forEach(c => c.classList.remove("selected"));
+  selectedTopic = null;
+}
+
+async function generateQuestions() {
+  const customVal = document.getElementById("customTopic").value.trim();
+  const topic     = customVal || selectedTopic;
+
+  if (!topic) {
+    alert("Please select a topic or type one in the custom field.");
+    return;
+  }
+
+  const container = document.getElementById("questionsContainer");
+  const title     = document.getElementById("questionsTitle");
+
+  // Loading state
+  container.innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;color:var(--muted);padding:20px 0">
+      <span class="spinner" style="border-color:rgba(124,58,237,0.3);border-top-color:var(--accent2)"></span>
+      Generating questions on <strong style="color:var(--text)">${topic}</strong>…
+    </div>`;
+
+  try {
+    const res  = await fetch(`${API}/api/ai/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ topic }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.message || "Failed to generate questions.");
+
+    title.innerHTML = `💡 ${topic} — Interview Questions`;
+
+    if (data.note) {
+      container.innerHTML = `<div class="alert alert-info show" style="margin-bottom:16px">ℹ️ ${data.note}</div>`;
+    } else {
+      container.innerHTML = "";
+    }
+
+    data.questions.forEach((q, i) => {
+      const card = document.createElement("div");
+      card.className = "ai-question-card";
+      card.innerHTML = `
+        <div class="ai-q-number">Question ${i + 1}</div>
+        <div class="ai-q-text">${q.question}</div>
+        <div class="ai-q-hint">💡 Hint: ${q.hint}</div>`;
+      container.appendChild(card);
+    });
+
+  } catch (err) {
+    container.innerHTML = `<div class="alert alert-error show">❌ ${err.message}</div>`;
+  }
+}
+
+// Allow pressing Enter in custom topic field
+document.getElementById("customTopic").addEventListener("keydown", e => {
+  if (e.key === "Enter") generateQuestions();
+});
+</script>
+</body>
+</html>
