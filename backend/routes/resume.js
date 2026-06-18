@@ -1,4 +1,5 @@
 // backend/routes/resume.js
+// backend/routes/resume.js
 const express  = require("express");
 const router   = express.Router();
 const multer   = require("multer");
@@ -6,7 +7,6 @@ const path     = require("path");
 const db       = require("../db");
 const verify   = require("../middleware/auth.js");
 
-// ── Multer config ────────────────────────────────────────
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, path.join(__dirname, "../uploads")),
   filename: (req, file, cb) => {
@@ -17,7 +17,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB max
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowed = [".pdf", ".doc", ".docx"];
     const ext = path.extname(file.originalname).toLowerCase();
@@ -26,7 +26,7 @@ const upload = multer({
   },
 });
 
-// ── POST /api/resume/upload ──────────────────────────────
+// POST /api/resume/upload
 router.post("/upload", verify, upload.single("resume"), async (req, res) => {
   if (!req.file)
     return res.status(400).json({ message: "No file uploaded." });
@@ -43,7 +43,7 @@ router.post("/upload", verify, upload.single("resume"), async (req, res) => {
   }
 });
 
-// ── GET /api/resume/my ───────────────────────────────────
+// GET /api/resume/my
 router.get("/my", verify, async (req, res) => {
   try {
     const [rows] = await db.query(

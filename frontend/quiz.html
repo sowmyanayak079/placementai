@@ -3,8 +3,148 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aptitude Quiz — AI Placement Platform</title>
+  <title>Aptitude Quiz — PlacementAI</title>
   <link rel="stylesheet" href="style.css" />
+  <style>
+    /* ── Quiz extras ── */
+    .quiz-header {
+      display:flex; justify-content:space-between;
+      align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;
+    }
+    .category-badge {
+      display:inline-block; padding:4px 14px; border-radius:20px;
+      font-size:.75rem; font-weight:700; letter-spacing:.06em;
+    }
+    .cat-quant { background:rgba(79,142,247,.18); color:var(--accent); }
+    .cat-logic { background:rgba(124,58,237,.18); color:#a78bfa; }
+    .cat-verbal{ background:rgba(16,185,129,.18); color:var(--green); }
+
+    /* Timer */
+    .timer-wrap {
+      display:flex; align-items:center; gap:8px;
+      font-family:'JetBrains Mono',monospace; font-size:1.1rem; font-weight:700;
+    }
+    .timer-circle {
+      width:44px; height:44px; border-radius:50%;
+      border:3px solid var(--accent); display:flex;
+      align-items:center; justify-content:center;
+      font-size:.95rem; font-weight:700; color:var(--accent);
+      transition: border-color .3s, color .3s;
+    }
+    .timer-circle.warn  { border-color:var(--yellow); color:var(--yellow); }
+    .timer-circle.danger{ border-color:var(--red);    color:var(--red); animation: pulse .6s infinite; }
+
+    @keyframes pulse {
+      0%,100% { transform:scale(1); }
+      50%      { transform:scale(1.1); }
+    }
+
+    /* Live score bar */
+    .live-score-bar {
+      display:flex; justify-content:space-between;
+      background:var(--card); border:1px solid var(--border);
+      border-radius:var(--radius); padding:10px 18px;
+      margin-bottom:18px; font-size:.85rem; flex-wrap:wrap; gap:8px;
+    }
+    .live-score-bar span strong { font-family:'JetBrains Mono',monospace; }
+    .score-val-green  { color:var(--green); }
+    .score-val-red    { color:var(--red); }
+    .score-val-blue   { color:var(--accent); }
+
+    /* Start screen */
+    .start-grid {
+      display:grid; grid-template-columns:1fr 1fr 1fr;
+      gap:14px; margin:24px 0;
+    }
+    .start-info-box {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:var(--radius); padding:16px; text-align:center;
+    }
+    .start-info-box .big { font-size:1.6rem; font-weight:800;
+      font-family:'JetBrains Mono',monospace; color:var(--accent); }
+    .start-info-box .lbl { font-size:.78rem; color:var(--muted); margin-top:4px; }
+
+    .cat-row { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0; }
+
+    /* Options */
+    .option-btn {
+      width:100%; text-align:left; padding:14px 18px;
+      background:var(--card); border:1px solid var(--border);
+      border-radius:var(--radius); color:var(--text);
+      font-family:'Sora',sans-serif; font-size:.92rem;
+      cursor:pointer; transition:all .15s;
+      display:flex; align-items:center; gap:12px; margin-bottom:10px;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color:var(--accent); background:rgba(79,142,247,.08);
+    }
+    .option-btn.correct { border-color:var(--green); background:rgba(16,185,129,.12); }
+    .option-btn.wrong   { border-color:var(--red);   background:rgba(239,68,68,.12); }
+    .option-btn:disabled{ cursor:default; }
+    .option-letter {
+      width:28px; height:28px; border-radius:6px; background:var(--border);
+      display:flex; align-items:center; justify-content:center;
+      font-size:.78rem; font-weight:600; flex-shrink:0;
+    }
+
+    /* Result breakdown */
+    .result-grid {
+      display:grid; grid-template-columns:1fr 1fr 1fr;
+      gap:14px; margin:24px 0;
+    }
+    .result-cat-box {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:var(--radius); padding:18px; text-align:center;
+    }
+    .result-cat-box .cat-score {
+      font-size:1.8rem; font-weight:800;
+      font-family:'JetBrains Mono',monospace; margin:8px 0 4px;
+    }
+    .result-cat-box .cat-name { font-size:.78rem; color:var(--muted); }
+    .result-cat-box .cat-bar-wrap {
+      background:var(--border); border-radius:10px; height:6px; margin-top:10px;
+    }
+    .result-cat-box .cat-bar-fill {
+      height:6px; border-radius:10px; transition:width .6s;
+    }
+
+    .answer-review {
+      margin-top:8px; border-top:1px solid var(--border); padding-top:18px;
+    }
+    .review-item {
+      background:var(--card); border-radius:var(--radius);
+      padding:14px 18px; margin-bottom:10px;
+      border-left:4px solid var(--border);
+    }
+    .review-item.correct-r { border-left-color:var(--green); }
+    .review-item.wrong-r   { border-left-color:var(--red); }
+    .review-item.skipped-r { border-left-color:var(--yellow); }
+    .review-q { font-size:.9rem; font-weight:600; margin-bottom:6px; }
+    .review-a { font-size:.82rem; color:var(--muted); }
+    .review-a span { font-weight:600; }
+
+    .score-ring-big {
+      width:110px; height:110px; border-radius:50%;
+      display:flex; flex-direction:column; align-items:center;
+      justify-content:center; margin:0 auto 16px;
+      border:4px solid var(--accent);
+      background:rgba(79,142,247,.08);
+    }
+    .score-ring-big .num {
+      font-size:2rem; font-weight:800;
+      font-family:'JetBrains Mono',monospace; color:var(--accent); line-height:1;
+    }
+    .score-ring-big .den { font-size:.8rem; color:var(--muted); }
+
+    .result-actions {
+      display:flex; gap:12px; margin-top:22px;
+    }
+
+    @media(max-width:600px){
+      .start-grid, .result-grid { grid-template-columns:1fr; }
+      .result-actions { flex-direction:column; }
+    }
+  </style>
 </head>
 <body>
 <div class="dashboard">
@@ -38,48 +178,131 @@
   <main class="main-content">
     <div class="page-header">
       <h1>🧠 Aptitude Quiz</h1>
-      <p>10 questions covering quantitative, logical reasoning &amp; verbal ability</p>
+      <p>10 questions · Quantitative, Logical Reasoning &amp; Verbal Ability</p>
     </div>
 
-    <!-- Quiz card -->
-    <div class="card" style="max-width:680px">
+    <div style="max-width:700px">
 
-      <!-- Start screen -->
-      <div id="startScreen">
-        <div style="text-align:center;padding:20px 0">
-          <div style="font-size:3rem;margin-bottom:16px">📝</div>
-          <h2 style="margin-bottom:8px">Ready to Test Yourself?</h2>
-          <p style="color:var(--muted);margin-bottom:28px">10 questions · No time limit · Instant results</p>
-          <button class="btn btn-primary" style="width:auto;padding:14px 40px" onclick="startQuiz()">Start Quiz →</button>
+      <!-- ── START SCREEN ── -->
+      <div class="card" id="startScreen">
+        <div style="text-align:center;padding:8px 0 20px">
+          <div style="font-size:3rem;margin-bottom:12px">📝</div>
+          <h2 style="font-size:1.4rem;margin-bottom:6px">Ready to Test Yourself?</h2>
+          <p style="color:var(--muted);font-size:.9rem">
+            Test your placement aptitude with timed questions across 3 categories
+          </p>
         </div>
+
+        <div class="start-grid">
+          <div class="start-info-box">
+            <div class="big">10</div>
+            <div class="lbl">Total Questions</div>
+          </div>
+          <div class="start-info-box">
+            <div class="big">30s</div>
+            <div class="lbl">Per Question</div>
+          </div>
+          <div class="start-info-box">
+            <div class="big">3</div>
+            <div class="lbl">Categories</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px">
+          <div style="font-size:.82rem;color:var(--muted);margin-bottom:10px;
+                      text-transform:uppercase;letter-spacing:.06em;font-weight:600">
+            Categories covered
+          </div>
+          <div class="cat-row">
+            <span class="category-badge cat-quant">📊 Quantitative (4Q)</span>
+            <span class="category-badge cat-logic">🔢 Logical Reasoning (4Q)</span>
+            <span class="category-badge cat-verbal">📖 Verbal Ability (2Q)</span>
+          </div>
+        </div>
+
+        <div style="background:var(--card);border:1px solid var(--border);
+                    border-radius:var(--radius);padding:14px 18px;margin-bottom:24px;
+                    font-size:.85rem;color:var(--muted)">
+          ⚡ Questions are <strong style="color:var(--text)">shuffled</strong> every attempt &nbsp;·&nbsp;
+          ⏱ Timer auto-skips if time runs out &nbsp;·&nbsp;
+          📊 See category-wise breakdown at the end
+        </div>
+
+        <button class="btn btn-primary" onclick="startQuiz()">
+          Start Quiz →
+        </button>
       </div>
 
-      <!-- Quiz in progress -->
+      <!-- ── QUIZ SCREEN ── -->
       <div id="quizScreen" style="display:none">
-        <div class="quiz-progress" id="progressDots"></div>
-        <div class="question-box">
-          <div class="question-num" id="questionNum">Question 1 of 10</div>
-          <div class="question-text" id="questionText"></div>
+
+        <!-- Progress dots -->
+        <div class="quiz-progress" id="progressDots" style="margin-bottom:16px"></div>
+
+        <!-- Live score bar -->
+        <div class="live-score-bar">
+          <span>✅ Correct: <strong class="score-val-green" id="liveCorrect">0</strong></span>
+          <span>❌ Wrong: <strong class="score-val-red" id="liveWrong">0</strong></span>
+          <span>⏭ Skipped: <strong style="color:var(--yellow)" id="liveSkipped">0</strong></span>
+          <span>🎯 Score: <strong class="score-val-blue" id="liveScore">0/0</strong></span>
         </div>
-        <div class="options-list" id="optionsList"></div>
-        <div style="margin-top:20px;text-align:right" id="nextBtnWrap" style="display:none">
-          <button class="btn btn-primary" style="width:auto" onclick="nextQuestion()" id="nextBtn">Next →</button>
+
+        <!-- Question card -->
+        <div class="card">
+          <div class="quiz-header">
+            <div>
+              <div id="catBadge" class="category-badge cat-quant">Quantitative</div>
+              <div class="question-num" style="margin-top:8px" id="questionNum">Question 1 of 10</div>
+            </div>
+            <div class="timer-wrap">
+              <div class="timer-circle" id="timerCircle">30</div>
+            </div>
+          </div>
+
+          <div class="question-text" id="questionText" style="margin-bottom:20px"></div>
+
+          <div id="optionsList"></div>
+
+          <div id="nextBtnWrap" style="display:none;margin-top:6px;text-align:right">
+            <button class="btn btn-primary" style="width:auto"
+              onclick="nextQuestion()" id="nextBtn">Next →</button>
+          </div>
         </div>
       </div>
 
-      <!-- Result screen -->
-      <div id="resultScreen" style="display:none">
-        <div class="score-result">
-          <div class="score-circle">
-            <span class="score-num" id="finalScore">0</span>
-            <span class="score-denom" id="finalTotal">/ 10</span>
+      <!-- ── RESULT SCREEN ── -->
+      <div class="card" id="resultScreen" style="display:none">
+        <div style="text-align:center;padding:8px 0 20px">
+          <div class="score-ring-big">
+            <div class="num" id="finalScore">0</div>
+            <div class="den" id="finalDen">/ 10</div>
           </div>
-          <h3 id="resultMessage">Well done!</h3>
-          <p id="resultSub">Keep practising to improve your score.</p>
-          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-            <button class="btn btn-primary" style="width:auto" onclick="retakeQuiz()">Retake Quiz</button>
-            <a href="dashboard.html" class="btn btn-outline" style="width:auto">Dashboard</a>
+          <h2 id="resultMessage" style="font-size:1.3rem;margin-bottom:6px">Well done!</h2>
+          <p id="resultSub" style="color:var(--muted);font-size:.9rem"></p>
+        </div>
+
+        <!-- Category breakdown -->
+        <div style="font-size:.82rem;color:var(--muted);margin-bottom:10px;
+                    text-transform:uppercase;letter-spacing:.06em;font-weight:600">
+          Category Breakdown
+        </div>
+        <div class="result-grid" id="resultGrid"></div>
+
+        <!-- Answer review -->
+        <div class="answer-review">
+          <div style="font-size:.82rem;color:var(--muted);margin-bottom:14px;
+                      text-transform:uppercase;letter-spacing:.06em;font-weight:600">
+            Answer Review
           </div>
+          <div id="answerReviewList"></div>
+        </div>
+
+        <!-- Actions -->
+        <div class="result-actions">
+          <button class="btn btn-primary" onclick="retryQuiz()">↻ Retry Quiz</button>
+          <a href="dashboard.html" class="btn btn-secondary" style="display:flex;align-items:center;justify-content:center">
+            ← Back to Dashboard
+          </a>
         </div>
       </div>
 
@@ -87,121 +310,6 @@
   </main>
 </div>
 
-<script>
-const API   = "http://localhost:5000";
-const token = localStorage.getItem("token");
-const user  = JSON.parse(localStorage.getItem("user") || "{}");
-if (!token) window.location.href = "login.html";
-
-document.getElementById("sidebarName").textContent   = user.name || "User";
-document.getElementById("avatarInitial").textContent = (user.name || "U")[0].toUpperCase();
-function logout() { localStorage.clear(); window.location.href = "login.html"; }
-
-const QUESTIONS = [
-  { q: "If a train travels 360 km in 4 hours, what is its speed in km/h?", options: ["80","90","100","110"], ans: 1 },
-  { q: "A shopkeeper sells an item for ₹480 at a 20% profit. What was the cost price?", options: ["₹380","₹400","₹420","₹440"], ans: 1 },
-  { q: "What comes next in the series: 2, 6, 12, 20, 30, ?", options: ["40","42","44","46"], ans: 1 },
-  { q: "If MANGO is coded as OCPIQ, how is APPLE coded?", options: ["CRNNG","CRNNF","CQNNG","CRNOG"], ans: 0 },
-  { q: "A man walks 5 km North, then 3 km East. How far is he from the starting point?", options: ["√34 km","√28 km","8 km","6 km"], ans: 0 },
-  { q: "Find the missing number: 3, 9, 27, 81, ?", options: ["162","243","324","405"], ans: 1 },
-  { q: "Two pipes A and B fill a tank in 6 and 9 hours. How long to fill together?", options: ["3.2 hrs","3.6 hrs","4 hrs","4.5 hrs"], ans: 1 },
-  { q: "Choose the odd one out: Cat, Dog, Lion, Rose, Tiger", options: ["Cat","Dog","Rose","Tiger"], ans: 2 },
-  { q: "If 8 workers complete a task in 12 days, how many days for 6 workers?", options: ["14","15","16","18"], ans: 2 },
-  { q: "A is 3 years older than B, who is twice as old as C. If C is 10, how old is A?", options: ["22","23","24","25"], ans: 1 },
-];
-
-let current = 0, score = 0, answered = false;
-
-function startQuiz() {
-  current = 0; score = 0;
-  document.getElementById("startScreen").style.display  = "none";
-  document.getElementById("resultScreen").style.display = "none";
-  document.getElementById("quizScreen").style.display   = "block";
-  buildProgressDots();
-  renderQuestion();
-}
-
-function buildProgressDots() {
-  document.getElementById("progressDots").innerHTML =
-    QUESTIONS.map((_, i) => `<div class="progress-dot" id="dot${i}"></div>`).join("");
-}
-
-function updateDots() {
-  QUESTIONS.forEach((_, i) => {
-    const dot = document.getElementById(`dot${i}`);
-    dot.className = "progress-dot" + (i < current ? " done" : i === current ? " active" : "");
-  });
-}
-
-function renderQuestion() {
-  answered = false;
-  updateDots();
-  const q = QUESTIONS[current];
-  document.getElementById("questionNum").textContent  = `Question ${current + 1} of ${QUESTIONS.length}`;
-  document.getElementById("questionText").textContent = q.q;
-  document.getElementById("nextBtnWrap").style.display = "none";
-
-  const letters = ["A","B","C","D"];
-  document.getElementById("optionsList").innerHTML = q.options.map((opt, i) => `
-    <button class="option-btn" onclick="selectOption(${i})" id="opt${i}">
-      <span class="option-letter">${letters[i]}</span> ${opt}
-    </button>
-  `).join("");
-}
-
-function selectOption(idx) {
-  if (answered) return;
-  answered = true;
-  const q = QUESTIONS[current];
-  const correctIdx = q.ans;
-
-  document.querySelectorAll(".option-btn").forEach(b => b.disabled = true);
-
-  if (idx === correctIdx) {
-    document.getElementById(`opt${idx}`).classList.add("correct");
-    score++;
-  } else {
-    document.getElementById(`opt${idx}`).classList.add("wrong");
-    document.getElementById(`opt${correctIdx}`).classList.add("correct");
-  }
-
-  document.getElementById("nextBtnWrap").style.display = "block";
-  const btn = document.getElementById("nextBtn");
-  btn.textContent = current === QUESTIONS.length - 1 ? "See Results" : "Next →";
-}
-
-function nextQuestion() {
-  current++;
-  if (current >= QUESTIONS.length) showResult();
-  else renderQuestion();
-}
-
-async function showResult() {
-  document.getElementById("quizScreen").style.display   = "none";
-  document.getElementById("resultScreen").style.display = "block";
-
-  const total = QUESTIONS.length;
-  const pct   = Math.round((score / total) * 100);
-
-  document.getElementById("finalScore").textContent = score;
-  document.getElementById("finalTotal").textContent = `/ ${total}`;
-
-  if (pct >= 80)      { document.getElementById("resultMessage").textContent = "🎉 Excellent!";       document.getElementById("resultSub").textContent = "Outstanding performance! You're placement ready."; }
-  else if (pct >= 60) { document.getElementById("resultMessage").textContent = "👍 Good Job!";         document.getElementById("resultSub").textContent = "Nice work. A little more practice and you'll ace it."; }
-  else if (pct >= 40) { document.getElementById("resultMessage").textContent = "📚 Keep Practising!"; document.getElementById("resultSub").textContent = "Room for improvement. Review the topics and try again."; }
-  else                { document.getElementById("resultMessage").textContent = "💪 Don't Give Up!";   document.getElementById("resultSub").textContent = "Start from basics and keep going. You can do it!"; }
-
-  // Save score to backend
-  try {
-    await fetch(`${API}/api/quiz/score`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ score, total }),
-    });
-  } catch (e) { console.error("Could not save score:", e); }
-}
-
-function retakeQuiz() { startQuiz(); }
-</script>
+<script src="script.js"></script>
 </body>
 </html>

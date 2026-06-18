@@ -1,10 +1,11 @@
 // backend/routes/quiz.js
+// backend/routes/quiz.js
 const express = require("express");
 const router  = express.Router();
 const db      = require("../db");
 const verify  = require("../middleware/auth.js");
 
-// ── POST /api/quiz/score ─────────────────────────────────
+// POST /api/quiz/score
 router.post("/score", verify, async (req, res) => {
   const { score, total } = req.body;
 
@@ -23,7 +24,7 @@ router.post("/score", verify, async (req, res) => {
   }
 });
 
-// ── GET /api/quiz/history ────────────────────────────────
+// GET /api/quiz/history
 router.get("/history", verify, async (req, res) => {
   try {
     const [rows] = await db.query(

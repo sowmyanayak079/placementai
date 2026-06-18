@@ -12,11 +12,9 @@ const pool = mysql.createPool({
   queueLimit: 0,
 });
 
-// Test connection on startup
 pool.getConnection((err, connection) => {
   if (err) {
     console.error("❌ Database connection failed:", err.message);
-    console.error("   Check your .env DB credentials and make sure MySQL is running.");
   } else {
     console.log("✅ Database Connected");
     connection.release();

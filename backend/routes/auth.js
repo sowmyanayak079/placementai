@@ -1,11 +1,12 @@
 // backend/routes/auth.js
+// backend/routes/auth.js
 const express = require("express");
 const router  = express.Router();
 const bcrypt  = require("bcrypt");
 const jwt     = require("jsonwebtoken");
 const db      = require("../db");
 
-// ── POST /api/auth/register ──────────────────────────────
+// POST /api/auth/register
 router.post("/register", async (req, res) => {
   const { name, email, password } = req.body;
 
@@ -16,13 +17,12 @@ router.post("/register", async (req, res) => {
     return res.status(400).json({ message: "Password must be at least 6 characters." });
 
   try {
-    // Check if email already exists
     const [existing] = await db.query("SELECT id FROM users WHERE email = ?", [email]);
     if (existing.length > 0)
       return res.status(409).json({ message: "Email already registered. Please login." });
 
     const hashed = await bcrypt.hash(password, 10);
-    const [result] = await db.query(
+    await db.query(
       "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
       [name, email, hashed]
     );
@@ -34,7 +34,7 @@ router.post("/register", async (req, res) => {
   }
 });
 
-// ── POST /api/auth/login ─────────────────────────────────
+// POST /api/auth/login
 router.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
@@ -46,7 +46,7 @@ router.post("/login", async (req, res) => {
     if (rows.length === 0)
       return res.status(401).json({ message: "Invalid email or password." });
 
-    const user = rows[0];
+    const user  = rows[0];
     const match = await bcrypt.compare(password, user.password);
     if (!match)
       return res.status(401).json({ message: "Invalid email or password." });
